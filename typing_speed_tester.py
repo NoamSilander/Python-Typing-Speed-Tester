@@ -41,7 +41,7 @@ def ask_question_with_answers(question: str, answers: list, confirm: bool) -> st
 
 
 def confirm_answer(answer: str) -> bool: # pyright: ignore[reportReturnType]
-    confirmation = ask_question_with_answers(f'Is {answer} correct?', ['y', 'n'], False)
+    confirmation = ask_question_with_answers(f'Is {answer} correct? (y/n)', ['y', 'n'], False)
     match confirmation:
         case 'y':
             return True
@@ -79,11 +79,15 @@ def load_sentences() -> None:
         fill_sentence_file()
 
 
-def list_sentences():
+def print_sentences():
     sentences = read_sentence_file()
     print('\nYour current sentences are:')
     for number, sentence in enumerate(sentences, 1):
         print(f'{number}. {sentence}')
+    return number
+
+def list_sentences():
+    print_sentences()
     input('\nPress enter when done: ')
 
 
@@ -94,10 +98,21 @@ def add_sentence() -> None:
     print(f'Added "{added_sentence}"')
 
 
+def remove_sentence():
+    sentences = read_sentence_file()
+    sentence_amount = print_sentences()
+    chosen_sentence = int(ask_question_with_answers(f'Choose a sentence to remove (1-{sentence_amount})', list(map(str, range(1, sentence_amount + 1))), True))
+    removed_sentence = sentences.pop(chosen_sentence - 1)
+    with open_sentence_file('w') as f:
+        for sentence in sentences:
+            f.write(f'{sentence}\n')
+    print(f'Removed "{removed_sentence}"')
+
+
 def main():
     load_sentences()
     while True:
-        menu_choice = ask_question_with_answers('\n---Typing Speed Tester---\n1. List current sentences\n2. Add a sentence\n3. Begin test\nChoose an option', ['1.', '2.', '3.', '4.', '5.', '6.', '1', '2', '3', '4', '5', '6'], False)
+        menu_choice = ask_question_with_answers('\n---Typing Speed Tester---\n1. Begin test\n2. List current sentences\n3. Add a sentence\n4. Remove a sentence\n5. Reset file\n6. Quit\nChoose an option', ['1.', '2.', '3.', '4.', '5.', '6.', '1', '2', '3', '4', '5', '6'], False)
         match menu_choice:
             case '1.' | '1':
                 start_test()
@@ -110,6 +125,7 @@ def main():
             case '5.' | '5':
                 reset_file()
             case '6.' | '6':
+                print('Quitting...')
                 return
 
 if __name__ == '__main__':
