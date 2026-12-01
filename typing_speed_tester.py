@@ -109,6 +109,13 @@ def remove_sentence():
     print(f'Removed "{removed_sentence}"')
 
 
+def reset_file():
+    reset_confirmation = ask_question_with_answers('Are you sure you would like to reset the file (will only contain premade sentences)(y/n)?', ['y', 'n'], False)
+    if reset_confirmation == 'y':
+        fill_sentence_file()
+        print('\nFile reset')
+
+
 def main():
     load_sentences()
     while True:
