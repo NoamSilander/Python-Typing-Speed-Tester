@@ -1,3 +1,4 @@
+import random
 import time
 from io import TextIOWrapper
 from pathlib import Path
@@ -40,13 +41,18 @@ def ask_question_with_answers(question: str, answers: list, confirm: bool) -> st
         return answer
 
 
-def confirm_answer(answer: str) -> bool:  # pyright: ignore[reportReturnType]
-    confirmation = ask_question_with_answers(f'Is {answer} correct? (y/n)', ['y', 'n'], False)
-    match confirmation:
+def ask_yes_no(question: str) -> bool:  # pyright: ignore[reportReturnType]
+    answer = ask_question_with_answers(f'{question} (y/n)', ['y', 'n'], False)
+    match answer:
         case 'y':
             return True
         case 'n':
             return False
+
+
+def confirm_answer(answer: str) -> bool:
+    confirmation = ask_yes_no(f'Is {answer} correct?')
+    return confirmation
 
 
 def open_sentence_file(mode: Literal['r', 'w', 'a', 'r+', 'w+', 'a+']) -> TextIOWrapper:
@@ -114,9 +120,14 @@ def list_sentences() -> None:
 
 def add_sentence() -> None:
     added_sentence = ask_question('\nWrite the sentence you want to add', True)
-    with open_sentence_file('a') as f:
-        f.write(f'{added_sentence}\n')
-    print(f'Added "{added_sentence}"')
+    with open_sentence_file('a+') as f:
+        f.seek(0)
+        sentences = f.read()
+        if added_sentence not in sentences.splitlines():
+            f.write(f'{added_sentence}\n')
+            print(f'Added "{added_sentence}"')
+            return
+    print(f'"{added_sentence}" already exists')
 
 
 def remove_sentence() -> None:
@@ -133,10 +144,73 @@ def remove_sentence() -> None:
 
 
 def reset_file() -> None:
-    reset_confirmation = ask_question_with_answers('Are you sure you would like to reset the file (will only contain premade sentences)(y/n)?', ['y', 'n'], False)
-    if reset_confirmation == 'y':
+    has_confirmed = ask_yes_no('Are you sure you would like to reset the file (will only contain premade sentences)?')
+    if has_confirmed:
         fill_sentence_file()
         print('File reset')
+
+
+def start_countdown():
+    countdown_length = 5
+    print('Get ready!')
+    while 0 < countdown_length:
+        print(f'{countdown_length}')
+        countdown_length -= 1
+        time.sleep(1)
+
+
+def pick_random_sentence(sentences: list) -> str:
+    return random.choice(sentences)
+
+
+def create_round(sentences: list, chosen_sentences: list):
+    while True:
+        chosen_sentence = pick_random_sentence(sentences)
+        if chosen_sentence not in chosen_sentences:
+            break
+    written_sentence = ask_question(f'{chosen_sentence}', False)
+    return chosen_sentence, written_sentence
+    
+
+def choose_round_amount(sentence_amount: int) -> int:
+    while True:
+        try:
+            max_rounds = int(ask_question('What is the maximum amount of rounds you are willing to play?', True))
+            if max_rounds < 1:
+                print('Must be greater than 0')
+                continue
+            break
+        except ValueError:
+            print('Must be a whole number')
+    if max_rounds > sentence_amount:
+        round_amount = sentence_amount
+    else:
+        round_amount = max_rounds
+    print(f'Total rounds: {round_amount}')
+    return round_amount
+
+
+def play_rounds(sentences: list):
+    sentence_amount = len(sentences)
+    round_amount = choose_round_amount(sentence_amount)
+    chosen_sentences = []
+    written_sentences = []
+    start_countdown()
+    for i in range(1, round_amount + 1):
+        print(f'\n{i}. {'-' * 20}')
+        chosen_sentence, written_sentence = create_round(sentences, chosen_sentences)
+        chosen_sentences.append(chosen_sentence)
+        written_sentences.append(written_sentence)
+    
+
+def start_test():
+    if not check_file_full():
+        return
+    sentences = read_sentence_file()
+    is_ready = ask_yes_no('Are you ready to begin the test?')
+    if not is_ready:
+        return
+    play_rounds(sentences)
 
 
 def main() -> None:
