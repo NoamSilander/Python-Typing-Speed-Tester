@@ -40,7 +40,7 @@ def ask_question_with_answers(question: str, answers: list, confirm: bool) -> st
         return answer
 
 
-def confirm_answer(answer: str) -> bool: # pyright: ignore[reportReturnType]
+def confirm_answer(answer: str) -> bool:  # pyright: ignore[reportReturnType]
     confirmation = ask_question_with_answers(f'Is {answer} correct? (y/n)', ['y', 'n'], False)
     match confirmation:
         case 'y':
@@ -49,13 +49,13 @@ def confirm_answer(answer: str) -> bool: # pyright: ignore[reportReturnType]
             return False
 
 
-def open_sentence_file(mode: Literal['r', 'w', 'a']) -> TextIOWrapper:
+def open_sentence_file(mode: Literal['r', 'w', 'a', 'r+', 'w+', 'a+']) -> TextIOWrapper:
     return open(SENTENCE_FILE, mode, encoding='utf-8')
 
 
 def read_sentence_file() -> list:
     with open_sentence_file('r') as f:
-            sentences = f.read()
+        sentences = f.read()
     return sentences.splitlines()
 
 
@@ -65,12 +65,23 @@ def fill_sentence_file() -> None:
             f.write(f'{sentence}\n')
 
 
+def clear_empty_rows() -> None:
+    with open_sentence_file('r+') as f:
+        sentences = f.read()
+        f.seek(0)
+        for sentence in sentences.splitlines():
+            if sentence.strip():
+                f.write(f'{sentence.strip()}\n')
+        f.truncate()
+
+
 def load_sentences() -> None:
     try:
         existing_sentences = read_sentence_file()
         print('Using existing sentence file')
         if existing_sentences:
             print('Using existing sentences')
+            clear_empty_rows()
         else:
             print('Filling in premade sentences')
             fill_sentence_file()
@@ -79,14 +90,24 @@ def load_sentences() -> None:
         fill_sentence_file()
 
 
-def print_sentences():
+def check_file_full() -> bool:
+    sentences = read_sentence_file()
+    if not sentences:
+        print('File is empty')
+    return bool(sentences)
+
+
+def print_sentences() -> int:
     sentences = read_sentence_file()
     print('\nYour current sentences are:')
     for number, sentence in enumerate(sentences, 1):
         print(f'{number}. {sentence}')
     return number
 
-def list_sentences():
+
+def list_sentences() -> None:
+    if not check_file_full():
+        return
     print_sentences()
     input('\nPress enter when done: ')
 
@@ -98,7 +119,9 @@ def add_sentence() -> None:
     print(f'Added "{added_sentence}"')
 
 
-def remove_sentence():
+def remove_sentence() -> None:
+    if not check_file_full():
+        return
     sentences = read_sentence_file()
     sentence_amount = print_sentences()
     chosen_sentence = int(ask_question_with_answers(f'Choose a sentence to remove (1-{sentence_amount})', list(map(str, range(1, sentence_amount + 1))), True))
@@ -109,14 +132,14 @@ def remove_sentence():
     print(f'Removed "{removed_sentence}"')
 
 
-def reset_file():
+def reset_file() -> None:
     reset_confirmation = ask_question_with_answers('Are you sure you would like to reset the file (will only contain premade sentences)(y/n)?', ['y', 'n'], False)
     if reset_confirmation == 'y':
         fill_sentence_file()
-        print('\nFile reset')
+        print('File reset')
 
 
-def main():
+def main() -> None:
     load_sentences()
     while True:
         menu_choice = ask_question_with_answers('\n---Typing Speed Tester---\n1. Begin test\n2. List current sentences\n3. Add a sentence\n4. Remove a sentence\n5. Reset file\n6. Quit\nChoose an option', ['1.', '2.', '3.', '4.', '5.', '6.', '1', '2', '3', '4', '5', '6'], False)
@@ -134,6 +157,7 @@ def main():
             case '6.' | '6':
                 print('Quitting...')
                 return
+
 
 if __name__ == '__main__':
     main()
