@@ -41,13 +41,9 @@ def ask_question_with_answers(question: str, answers: list, confirm: bool) -> st
         return answer
 
 
-def ask_yes_no(question: str) -> bool:  # pyright: ignore[reportReturnType]
+def ask_yes_no(question: str) -> bool:
     answer = ask_question_with_answers(f'{question} (y/n)', ['y', 'n'], False)
-    match answer:
-        case 'y':
-            return True
-        case 'n':
-            return False
+    return answer == 'y'
 
 
 def confirm_answer(answer: str) -> bool:
@@ -108,7 +104,7 @@ def print_sentences() -> int:
     print('\nYour current sentences are:')
     for number, sentence in enumerate(sentences, 1):
         print(f'{number}. {sentence}')
-    return number
+    return len(sentences)
 
 
 def list_sentences() -> None:
@@ -159,17 +155,9 @@ def start_countdown():
         time.sleep(1)
 
 
-def pick_random_sentence(sentences: list) -> str:
-    return random.choice(sentences)
-
-
-def create_round(sentences: list, chosen_sentences: list):
-    while True:
-        chosen_sentence = pick_random_sentence(sentences)
-        if chosen_sentence not in chosen_sentences:
-            break
-    written_sentence = ask_question(f'{chosen_sentence}', False)
-    return chosen_sentence, written_sentence
+def present_sentence(sentence: str):
+    written_sentence = ask_question(f'{sentence}', False)
+    return written_sentence
     
 
 def choose_round_amount(sentence_amount: int) -> int:
@@ -191,26 +179,58 @@ def choose_round_amount(sentence_amount: int) -> int:
 
 
 def play_rounds(sentences: list):
-    sentence_amount = len(sentences)
-    round_amount = choose_round_amount(sentence_amount)
-    chosen_sentences = []
+    round_amount = choose_round_amount(len(sentences))
+    chosen_sentences = random.sample(sentences, round_amount)
     written_sentences = []
     start_countdown()
-    for i in range(1, round_amount + 1):
+    start = time.perf_counter()
+    for i, sentence in enumerate(chosen_sentences, 1):
         print(f'\n{i}. {'-' * 20}')
-        chosen_sentence, written_sentence = create_round(sentences, chosen_sentences)
-        chosen_sentences.append(chosen_sentence)
+        written_sentence = present_sentence(sentence)
         written_sentences.append(written_sentence)
-    
+    end = time.perf_counter()
+    return chosen_sentences, written_sentences, (end - start)
+
+
+def calculate_wpm(sentences: list, total_time: float):
+    total_decimals = 2
+    total_chars = 0
+    for sentence in sentences:
+        total_chars += len(sentence)
+    total_words = total_chars / 5
+    total_minutes = total_time / 60
+    return round(total_words / total_minutes, total_decimals)
+
+
+def get_sentence_characters(sentence_list: list):
+    total_chars = ''
+    for sentence in sentence_list:
+        total_chars += sentence
+    return total_chars
+
+
+def calculate_accuracy(original_sentences: list, written_sentences: list):
+    total_correct = 0
+    for i, char in enumerate(original_chars):
+        try:
+            if char in written_chars[i]:
+                total_correct += 1
+        except IndexError:
+            break
+    print(f'{total_correct} out of {len(original_chars)}')
+
 
 def start_test():
     if not check_file_full():
         return
-    sentences = read_sentence_file()
     is_ready = ask_yes_no('Are you ready to begin the test?')
     if not is_ready:
         return
-    play_rounds(sentences)
+    sentences = read_sentence_file()
+    chosen_sentences, written_sentences, total_time = play_rounds(sentences)
+    wpm = calculate_wpm(written_sentences, total_time)
+    accuracy = calculate_accuracy(chosen_sentences, written_sentences)
+
 
 
 def main() -> None:
